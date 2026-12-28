@@ -1,0 +1,134 @@
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 22px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.report-title {
+  font-size: 19px;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+.report-description {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 14px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stat-value .unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.stat-average {
+  color: #0284c7;
+}
+
+.stat-high {
+  color: #dc2626;
+}
+
+.stat-low {
+  color: #16a34a;
+}
+
+.empty-report {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.empty-report p {
+  margin: 0;
+}
+
+.readings-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.readings-section h4 {
+  font-size: 14.5px;
+  color: var(--text);
+  margin: 0 0 12px;
+}
+
+.readings-list-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reading-item-compact {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.slot-badge-compact {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.value-compact {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.value-compact .unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
