@@ -49,13 +49,6 @@ A full-stack web application for tracking daily blood glucose readings, viewing 
 ### Reports & Interactive Charts (Line, Bar & Donut)
 ![Reports and Charts](screenshots/06-reports-and-charts.png)
 
-### Gmail SMTP Report & Doctor Assignment Emails
-![Email Glucose Report](screenshots/07-email-report.png)
-![Doctor Assignment Email](screenshots/08-email-doctor-assignment.png)
-
-### PostgreSQL Database Verification (bcrypt-hashed passwords & roles)
-![PostgreSQL Users Table](screenshots/09-postgresql-users.png)
-
 ---
 
 ## Tech Stack
