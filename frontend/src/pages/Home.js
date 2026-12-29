@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { doctorService } from '../services/doctorService';
 import './Home.css';
 
 const STEPS = [
@@ -31,6 +32,40 @@ const SLOTS = [
 
 function Home() {
   const { user } = useAuth();
+  const [doctorRequests, setDoctorRequests] = useState([]);
+
+  const loadRequests = async () => {
+    if (!user || user.role === 'doctor') return;
+    try {
+      const data = await doctorService.getRequests();
+      setDoctorRequests(data.requests || []);
+    } catch {
+      // Ignore quietly on Home
+    }
+  };
+
+  useEffect(() => {
+    loadRequests();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const handleApprove = async (id) => {
+    try {
+      await doctorService.approveRequest(id);
+      await loadRequests();
+    } catch {
+      // Ignore quietly
+    }
+  };
+
+  const handleRemove = async (id) => {
+    try {
+      await doctorService.removeRequest(id);
+      await loadRequests();
+    } catch {
+      // Ignore quietly
+    }
+  };
 
   return (
     <div>
@@ -87,6 +122,49 @@ function Home() {
             </div>
           </div>
         </section>
+
+        {/* Doctor access approval panel (only shown if a patient has requests) */}
+        {doctorRequests.length > 0 && (
+          <section className="home-section">
+            <div className="home-section-head">
+              <h2>Doctor access</h2>
+              <p>
+                Doctors can only view your glucose reports after you approve their request.
+              </p>
+            </div>
+            <div className="home-requests-list">
+              {doctorRequests.map((req) => (
+                <div key={req.id} className="home-request-card">
+                  <div>
+                    <strong>{req.doctor_name}</strong>
+                    <span className="home-request-email">{req.doctor_email}</span>
+                    <span className={`home-status-badge ${req.status === 'approved' ? 'approved' : 'pending'}`}>
+                      {req.status === 'approved' ? 'Approved' : 'Pending approval'}
+                    </span>
+                  </div>
+                  <div className="home-request-actions">
+                    {req.status === 'pending' && (
+                      <button
+                        type="button"
+                        className="home-btn home-btn-primary"
+                        onClick={() => handleApprove(req.id)}
+                      >
+                        Approve
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="home-btn home-btn-secondary"
+                      onClick={() => handleRemove(req.id)}
+                    >
+                      {req.status === 'pending' ? 'Decline' : 'Revoke'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* About the website */}
         <section className="home-section">

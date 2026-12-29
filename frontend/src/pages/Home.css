@@ -227,6 +227,60 @@
   color: var(--text-muted);
 }
 
+/* Doctor access requests */
+.home-requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-request-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+}
+
+.home-request-card > div:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-request-email {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.home-status-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.home-status-badge.pending {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.home-status-badge.approved {
+  background: var(--accent-soft);
+  color: var(--ok-text);
+}
+
+.home-request-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* Bottom reports CTA */
 .home-reports-cta {
   display: flex;

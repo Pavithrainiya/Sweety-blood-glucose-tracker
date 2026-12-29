@@ -31,7 +31,7 @@ A full-stack web application for tracking daily blood glucose readings, viewing 
 - **Frontend Tests**: React Testing Library tests for `ReadingForm` (6/6 passing).
 - **Redis Report Caching**: Optional (enabled when `REDIS_URL` is set); clears user report cache on create/update/delete.
 - **BullMQ Daily Reminder Job**: Optional scheduled `20:00` daily check logging patients with fewer than 4 readings when `REDIS_URL` is set (also runnable directly without Redis).
-- **Doctor Role**: Doctors can assign patients by email and view their reports and charts at `/doctor`.
+- **Doctor Role**: Doctors can send access requests to patients by email and view their reports and charts at `/doctor` **only after the patient approves** the request on their Home page. Patients can revoke access anytime.
 
 ---
 
@@ -143,6 +143,12 @@ Starts PostgreSQL, Redis, backend (`:5000`), and frontend (`:3000`).
 ---
 
 ## Running Tests & Background Jobs
+
+### Backend API tests (Node built-in test runner)
+```bash
+cd backend
+npm test
+```
 
 ### Frontend tests (React Testing Library)
 ```bash

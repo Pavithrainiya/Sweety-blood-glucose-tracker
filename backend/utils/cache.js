@@ -62,9 +62,12 @@ async function clearUserReportCache(userId) {
   const c = await getClient();
   if (!c) return;
   try {
-    const keys = await c.keys(`reports:${userId}:*`);
-    if (keys.length > 0) {
-      await c.del(keys);
+    const keysToDelete = [];
+    for await (const key of c.scanIterator({ MATCH: `reports:${userId}:*`, COUNT: 100 })) {
+      keysToDelete.push(key);
+    }
+    if (keysToDelete.length > 0) {
+      await c.del(keysToDelete);
     }
   } catch {
     // ignore cache invalidation errors

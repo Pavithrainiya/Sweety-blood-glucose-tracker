@@ -142,6 +142,18 @@
   color: var(--text-muted);
 }
 
+.patient-count-badge.status-pending {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #b45309;
+}
+
+.patient-count-badge.status-approved {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ok-text);
+}
+
 .patient-email {
   font-size: 12.5px;
   color: var(--text-muted);

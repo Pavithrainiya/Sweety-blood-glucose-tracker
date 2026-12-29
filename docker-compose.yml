@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sweety_local_dev}
       POSTGRES_DB: ${POSTGRES_DB:-sweety_db}
     ports:
       - "5432:5432"
@@ -33,9 +33,9 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${POSTGRES_USER:-postgres}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-sweety_local_dev}
       DB_NAME: ${POSTGRES_DB:-sweety_db}
-      JWT_SECRET: ${JWT_SECRET:-change_this_secret_in_production}
+      JWT_SECRET: ${JWT_SECRET:-sweety_dev_jwt_secret_replace_in_prod}
       REDIS_URL: redis://redis:6379
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-465}
@@ -49,12 +49,13 @@ services:
         condition: service_started
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:5000/api}
     restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      REACT_APP_API_URL: http://localhost:5000/api
+      - "3000:80"
     depends_on:
       - backend
 

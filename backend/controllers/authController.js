@@ -2,6 +2,8 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/database');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const validatePassword = (password) => {
   if (password.length < 8) {
     return 'Password must be at least 8 characters long';
@@ -26,8 +28,13 @@ const register = async (req, res) => {
   const userRole = role === 'doctor' ? 'doctor' : 'patient';
 
   try {
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !name.trim()) {
       return res.status(400).json({ error: 'Name, email, and password are required' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({ error: 'Please enter a valid email address' });
     }
 
     const passwordError = validatePassword(password);
@@ -37,7 +44,7 @@ const register = async (req, res) => {
 
     const userExists = await pool.query(
       'SELECT id FROM users WHERE email = $1',
-      [email.toLowerCase()]
+      [normalizedEmail]
     );
 
     if (userExists.rows.length > 0) {
@@ -48,7 +55,7 @@ const register = async (req, res) => {
 
     const result = await pool.query(
       'INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role, created_at',
-      [name.trim(), email.toLowerCase(), hashedPassword, userRole]
+      [name.trim(), normalizedEmail, hashedPassword, userRole]
     );
 
     const user = result.rows[0];

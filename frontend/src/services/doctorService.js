@@ -20,4 +20,19 @@ export const doctorService = {
     const response = await api.get(`/doctor/patients/${patientId}/reports?date=${date}`);
     return response.data;
   },
+
+  async getRequests() {
+    const response = await api.get('/doctor/requests');
+    return response.data;
+  },
+
+  async approveRequest(id) {
+    const response = await api.patch(`/doctor/requests/${id}/approve`);
+    return response.data;
+  },
+
+  async removeRequest(id) {
+    const response = await api.delete(`/doctor/requests/${id}`);
+    return response.data;
+  },
 };

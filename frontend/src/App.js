@@ -55,7 +55,7 @@ function App() {
             <Route
               path="/doctor"
               element={
-                <PrivateRoute>
+                <PrivateRoute requiredRole="doctor">
                   <Doctor />
                 </PrivateRoute>
               }

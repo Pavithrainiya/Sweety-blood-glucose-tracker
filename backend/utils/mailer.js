@@ -1,5 +1,14 @@
 const nodemailer = require('nodemailer');
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getTransporter() {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
@@ -32,7 +41,7 @@ function summaryRow(label, report) {
   if (s.count === 0) {
     return `
       <tr>
-        <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>${label}</strong><br/><span style="color:#64748b;font-size:12px;">${range}</span></td>
+        <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(label)}</strong><br/><span style="color:#64748b;font-size:12px;">${escapeHtml(range)}</span></td>
         <td colspan="4" style="padding:10px;border-bottom:1px solid #e2e8f0;color:#64748b;">No readings logged</td>
       </tr>
     `;
@@ -40,19 +49,22 @@ function summaryRow(label, report) {
 
   return `
     <tr>
-      <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>${label}</strong><br/><span style="color:#64748b;font-size:12px;">${range}</span></td>
-      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;">${s.count}</td>
-      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;"><strong>${formatAvg(s.average)}</strong> mg/dl</td>
-      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#dc2626;">${s.highest} mg/dl</td>
-      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#16a34a;">${s.lowest} mg/dl</td>
+      <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(label)}</strong><br/><span style="color:#64748b;font-size:12px;">${escapeHtml(range)}</span></td>
+      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;">${Number(s.count)}</td>
+      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;"><strong>${escapeHtml(formatAvg(s.average))}</strong> mg/dl</td>
+      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#dc2626;">${Number(s.highest)} mg/dl</td>
+      <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#16a34a;">${Number(s.lowest)} mg/dl</td>
     </tr>
   `;
 }
 
 function buildHtmlEmail({ userName, selectedDate, daily, monthToDate, monthly }) {
+  const safeName = escapeHtml(userName || 'there');
+  const safeDate = escapeHtml(selectedDate);
+
   const dailyList = daily.readings.length > 0
     ? `
-      <h3 style="margin:24px 0 8px;color:#0f172a;">Daily Readings (${selectedDate})</h3>
+      <h3 style="margin:24px 0 8px;color:#0f172a;">Daily Readings (${safeDate})</h3>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <thead>
           <tr style="background:#f1f5f9;">
@@ -65,24 +77,24 @@ function buildHtmlEmail({ userName, selectedDate, daily, monthToDate, monthly })
             .map(
               (r) => `
               <tr>
-                <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${r.time_slot}</td>
-                <td style="padding:8px 10px;text-align:right;border-bottom:1px solid #e2e8f0;"><strong>${r.glucose_value} mg/dl</strong></td>
+                <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeHtml(r.time_slot)}</td>
+                <td style="padding:8px 10px;text-align:right;border-bottom:1px solid #e2e8f0;"><strong>${Number(r.glucose_value)} mg/dl</strong></td>
               </tr>`
             )
             .join('')}
         </tbody>
       </table>
     `
-    : `<p style="margin-top:20px;color:#64748b;">No readings logged on ${selectedDate}.</p>`;
+    : `<p style="margin-top:20px;color:#64748b;">No readings logged on ${safeDate}.</p>`;
 
   return `
     <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#162326;background:#ffffff;border:1px solid #d7e2e0;border-radius:10px;overflow:hidden;">
       <div style="background:#0f766e;color:#ffffff;padding:20px 24px;">
         <h2 style="margin:0;font-size:20px;">Sweety — Blood Glucose Report</h2>
-        <p style="margin:4px 0 0;font-size:13px;opacity:0.9;">Report date: ${selectedDate}</p>
+        <p style="margin:4px 0 0;font-size:13px;opacity:0.9;">Report date: ${safeDate}</p>
       </div>
       <div style="padding:24px;">
-        <p style="margin:0 0 16px;">Hi ${userName || 'there'},</p>
+        <p style="margin:0 0 16px;">Hi ${safeName},</p>
         <p style="margin:0 0 16px;">Here is your blood glucose summary from Sweety:</p>
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
           <thead>
@@ -149,28 +161,28 @@ async function sendPatientAssignedEmail({ to, patientName, doctorName, doctorEma
   const text = [
     `Hi ${patientName || 'there'},`,
     '',
-    `${doctorName} (${doctorEmail}) has added you to their patient list on Sweety Blood Glucose Tracker.`,
-    'They can now view your daily, month-to-date, and monthly glucose reports to help monitor your progress.',
+    `${doctorName} (${doctorEmail}) has requested access to view your glucose reports on Sweety Blood Glucose Tracker.`,
+    'Log in to Sweety and open the Home page to approve or decline this request. Your reports stay private until you approve.',
     '',
-    'If you did not expect this, please contact your doctor or reply to this email.',
+    'If you did not expect this, simply decline the request.',
   ].join('\n');
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#162326;background:#ffffff;border:1px solid #d7e2e0;border-radius:10px;overflow:hidden;">
       <div style="background:#0f766e;color:#ffffff;padding:20px 24px;">
-        <h2 style="margin:0;font-size:20px;">Sweety — Doctor Assignment Notice</h2>
+        <h2 style="margin:0;font-size:20px;">Sweety — Doctor Access Request</h2>
       </div>
       <div style="padding:24px;line-height:1.6;font-size:14px;">
-        <p style="margin:0 0 12px;">Hi ${patientName || 'there'},</p>
+        <p style="margin:0 0 12px;">Hi ${escapeHtml(patientName || 'there')},</p>
         <p style="margin:0 0 14px;">
-          <strong>${doctorName}</strong> (${doctorEmail}) has added you to their patient list on
+          <strong>${escapeHtml(doctorName)}</strong> (${escapeHtml(doctorEmail)}) has requested access to view your glucose reports on
           <strong>Sweety Blood Glucose Tracker</strong>.
         </p>
         <p style="margin:0 0 16px;color:#475569;">
-          They can now view your daily, month-to-date, and monthly glucose reports to help monitor your readings.
+          Your readings remain private until you log in to Sweety and <strong>approve</strong> this request on your Home page.
         </p>
         <p style="margin:20px 0 0;font-size:12px;color:#64748b;">
-          If you did not expect this assignment, please contact your doctor.
+          If you did not expect this request, you can safely decline or ignore it.
         </p>
       </div>
     </div>
@@ -179,13 +191,15 @@ async function sendPatientAssignedEmail({ to, patientName, doctorName, doctorEma
   await transporter.sendMail({
     from: `"Sweety Glucose Tracker" <${from}>`,
     to,
-    subject: `You have been assigned to ${doctorName} on Sweety`,
+    subject: `Access request from ${doctorName} on Sweety`,
     text,
     html,
   });
 }
 
 module.exports = {
+  escapeHtml,
+  buildHtmlEmail,
   sendReportEmail,
   sendPatientAssignedEmail,
 };

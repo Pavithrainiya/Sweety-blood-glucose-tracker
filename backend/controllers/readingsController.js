@@ -16,6 +16,10 @@ function getTodayStr() {
   return `${y}-${m}-${d}`;
 }
 
+function isValidId(id) {
+  return /^\d+$/.test(String(id)) && Number(id) > 0;
+}
+
 function isValidDateStr(dateStr) {
   if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return false;
@@ -97,6 +101,12 @@ const createReading = async (req, res) => {
       reading: result.rows[0],
     });
   } catch (error) {
+    if (error.code === '23505') {
+      return res.status(400).json({ error: duplicateMessage(time_slot || 'Morning (fasting)') });
+    }
+    if (error.code === '22P02' || error.code === '23514') {
+      return res.status(400).json({ error: 'Invalid reading data.' });
+    }
     console.error('Create reading error:', error);
     res.status(500).json({ error: 'Server error while creating reading' });
   }
@@ -133,12 +143,7 @@ const getReadings = async (req, res) => {
 
     res.json({
       readings: rowsRes.rows,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages,
-      },
+      pagination: { page, limit, total, totalPages },
     });
   } catch (error) {
     console.error('Get readings error:', error);
@@ -148,14 +153,16 @@ const getReadings = async (req, res) => {
 
 const getReadingById = async (req, res) => {
   const { id } = req.params;
-  const userId = req.userId;
+  if (!isValidId(id)) {
+    return res.status(400).json({ error: 'Invalid reading ID' });
+  }
 
   try {
     const result = await pool.query(
       `SELECT id, TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date, time_slot, glucose_value, created_at, updated_at
        FROM readings
        WHERE id = $1 AND user_id = $2`,
-      [id, userId]
+      [Number(id), req.userId]
     );
 
     if (result.rows.length === 0) {
@@ -171,13 +178,17 @@ const getReadingById = async (req, res) => {
 
 const updateReading = async (req, res) => {
   const { id } = req.params;
+  if (!isValidId(id)) {
+    return res.status(400).json({ error: 'Invalid reading ID' });
+  }
+
   const { reading_date, time_slot, glucose_value } = req.body;
   const userId = req.userId;
 
   try {
     const existingReading = await pool.query(
       'SELECT id FROM readings WHERE id = $1 AND user_id = $2',
-      [id, userId]
+      [Number(id), userId]
     );
 
     if (existingReading.rows.length === 0) {
@@ -191,7 +202,7 @@ const updateReading = async (req, res) => {
 
     const duplicateCheck = await pool.query(
       'SELECT id FROM readings WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3 AND id != $4',
-      [userId, reading_date, time_slot, id]
+      [userId, reading_date, time_slot, Number(id)]
     );
 
     if (duplicateCheck.rows.length > 0) {
@@ -200,7 +211,7 @@ const updateReading = async (req, res) => {
 
     const dailyCount = await pool.query(
       'SELECT COUNT(*) FROM readings WHERE user_id = $1 AND reading_date = $2 AND id != $3',
-      [userId, reading_date, id]
+      [userId, reading_date, Number(id)]
     );
 
     if (parseInt(dailyCount.rows[0].count, 10) >= 4) {
@@ -212,7 +223,7 @@ const updateReading = async (req, res) => {
        SET reading_date = $1, time_slot = $2, glucose_value = $3, updated_at = CURRENT_TIMESTAMP
        WHERE id = $4 AND user_id = $5
        RETURNING id, user_id, TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date, time_slot, glucose_value, created_at, updated_at`,
-      [reading_date, time_slot, Number(glucose_value), id, userId]
+      [reading_date, time_slot, Number(glucose_value), Number(id), userId]
     );
 
     await clearUserReportCache(userId);
@@ -222,6 +233,12 @@ const updateReading = async (req, res) => {
       reading: result.rows[0],
     });
   } catch (error) {
+    if (error.code === '23505') {
+      return res.status(400).json({ error: duplicateMessage(time_slot || 'Morning (fasting)') });
+    }
+    if (error.code === '22P02' || error.code === '23514') {
+      return res.status(400).json({ error: 'Invalid reading data.' });
+    }
     console.error('Update reading error:', error);
     res.status(500).json({ error: 'Server error while updating reading' });
   }
@@ -229,19 +246,21 @@ const updateReading = async (req, res) => {
 
 const deleteReading = async (req, res) => {
   const { id } = req.params;
-  const userId = req.userId;
+  if (!isValidId(id)) {
+    return res.status(400).json({ error: 'Invalid reading ID' });
+  }
 
   try {
     const result = await pool.query(
       'DELETE FROM readings WHERE id = $1 AND user_id = $2 RETURNING id',
-      [id, userId]
+      [Number(id), req.userId]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Reading not found' });
     }
 
-    await clearUserReportCache(userId);
+    await clearUserReportCache(req.userId);
 
     res.json({ message: 'Reading deleted successfully' });
   } catch (error) {

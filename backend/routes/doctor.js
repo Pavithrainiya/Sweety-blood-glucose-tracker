@@ -6,14 +6,22 @@ const {
   assignPatient,
   removePatient,
   getPatientReports,
+  getDoctorRequests,
+  approveDoctorRequest,
+  removeDoctorRequest,
 } = require('../controllers/doctorController');
 
 router.use(auth);
-router.use(auth.requireDoctor);
 
-router.get('/patients', getPatients);
-router.post('/patients', assignPatient);
-router.delete('/patients/:patientId', removePatient);
-router.get('/patients/:patientId/reports', getPatientReports);
+// Patient-side consent routes
+router.get('/requests', getDoctorRequests);
+router.patch('/requests/:id/approve', approveDoctorRequest);
+router.delete('/requests/:id', removeDoctorRequest);
+
+// Doctor-only routes
+router.get('/patients', auth.requireDoctor, getPatients);
+router.post('/patients', auth.requireDoctor, assignPatient);
+router.delete('/patients/:patientId', auth.requireDoctor, removePatient);
+router.get('/patients/:patientId/reports', auth.requireDoctor, getPatientReports);
 
 module.exports = router;

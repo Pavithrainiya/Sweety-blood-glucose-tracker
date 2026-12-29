@@ -33,7 +33,10 @@ function Doctor() {
   }, []);
 
   useEffect(() => {
-    if (!selectedPatient) return;
+    if (!selectedPatient || selectedPatient.status !== 'approved') {
+      setReportData(null);
+      return;
+    }
     let active = true;
 
     async function loadPatientReports() {
@@ -42,6 +45,7 @@ function Doctor() {
         if (active) setReportData(data);
       } catch (err) {
         if (active) {
+          setReportData(null);
           setMessage({ type: 'err', text: err.response?.data?.error || 'Could not load patient reports.' });
         }
       }
@@ -131,8 +135,10 @@ function Doctor() {
                     >
                       <div className="patient-top-row">
                         <strong>{p.name}</strong>
-                        <span className="patient-count-badge">
-                          {p.total_readings} {p.total_readings === 1 ? 'log' : 'logs'}
+                        <span className={`patient-count-badge ${p.status === 'approved' ? 'status-approved' : 'status-pending'}`}>
+                          {p.status === 'approved'
+                            ? `${p.total_readings} ${p.total_readings === 1 ? 'log' : 'logs'}`
+                            : 'Pending'}
                         </span>
                       </div>
                       <span className="patient-email">{p.email}</span>
@@ -143,7 +149,11 @@ function Doctor() {
                         className="patient-view-btn"
                         onClick={() => setSelectedPatient(p)}
                       >
-                        {selectedPatient?.id === p.id ? 'Viewing' : 'View reports'}
+                        {p.status !== 'approved'
+                          ? 'Awaiting approval'
+                          : selectedPatient?.id === p.id
+                          ? 'Viewing'
+                          : 'View reports'}
                       </button>
                       <button
                         type="button"
@@ -163,6 +173,12 @@ function Doctor() {
             {!selectedPatient ? (
               <div className="doctor-empty">
                 <p>Select a patient on the left to inspect their reports.</p>
+              </div>
+            ) : selectedPatient.status !== 'approved' ? (
+              <div className="doctor-empty">
+                <p>
+                  Waiting for <strong>{selectedPatient.name}</strong> to approve your access request from their Home page.
+                </p>
               </div>
             ) : (
               <>
