@@ -192,11 +192,14 @@ node backend/utils/reminderJob.js
 - `GET /api/reports/monthly?date=YYYY-MM-DD` — Previous month report
 - `POST /api/reports/email` — Send report summary email via Gmail SMTP
 
-### Doctor (Doctor JWT required)
-- `GET /api/doctor/patients` — List assigned patients
-- `POST /api/doctor/patients` — Assign patient by email (emails patient notice)
-- `DELETE /api/doctor/patients/:patientId` — Remove patient assignment
-- `GET /api/doctor/patients/:patientId/reports?date=YYYY-MM-DD` — View assigned patient's reports
+### Doctor & Patient Consent (JWT required)
+- `GET /api/doctor/requests` — Patient lists pending/approved doctor access requests
+- `PATCH /api/doctor/requests/:id/approve` — Patient approves a doctor's access request
+- `DELETE /api/doctor/requests/:id` — Patient declines or revokes a doctor's access
+- `GET /api/doctor/patients` — Doctor lists assigned patients and approval status
+- `POST /api/doctor/patients` — Doctor sends a pending access request by patient email (emails patient notice)
+- `DELETE /api/doctor/patients/:patientId` — Doctor removes a patient assignment
+- `GET /api/doctor/patients/:patientId/reports?date=YYYY-MM-DD` — Doctor views reports for an **approved** patient only (`403` if pending)
 
 ---
 
@@ -206,14 +209,13 @@ node backend/utils/reminderJob.js
 1. **Units**: Readings are stored and displayed in `mg/dl` only.
 2. **Time slots**: Fixed to the 4 daily slots (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`).
 3. **Dates**: Handled as `YYYY-MM-DD` strings end-to-end so date ranges never shift across timezones (e.g. IST `UTC+5:30`).
-4. **Optional services**: Redis caching and BullMQ scheduling automatically activate only when `REDIS_URL` is configured, so local development works cleanly without Redis.
-5. **Doctor assignment email**: Sent only on new assignments (`ON CONFLICT DO NOTHING RETURNING id`) to avoid duplicate emails.
+4. **Optional services**: Redis caching (`SCAN`-based invalidation) and BullMQ scheduling automatically activate only when `REDIS_URL` is configured, so local development works cleanly without Redis.
+5. **Doctor access & consent**: Doctors only gain access to a patient's readings and reports after the patient explicitly approves the request on their Home page. Assignment emails are sent only on new requests (`ON CONFLICT DO NOTHING RETURNING id`).
 6. **Strong password policy**: Enforced on new registrations while keeping existing demo login working.
 
 ### What I'd Improve with More Time
-- Add backend unit/integration tests with Jest and Supertest.
 - Support exporting reports directly to PDF/CSV from the Reports page.
-- Add patient consent confirmation before a doctor assignment becomes active.
+- Add doctor identity verification / admin approval before allowing new doctor accounts.
 - Add refresh tokens, rate limiting, and structured request logging (e.g. Pino/Winston).
 - Support `mmol/L` unit toggle alongside `mg/dl`.
-- Add CI workflow (GitHub Actions) to run tests and production builds on every push.
+- Add CI workflow (GitHub Actions) to run backend and frontend tests plus production builds on every push.
